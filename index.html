@@ -112,6 +112,68 @@
         <div id="dailyPreviewGrid" class="preview-grid"></div>
       </section>
 
+      <section class="panel map-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">Google Maps</p>
+            <h2>地圖與路線規劃</h2>
+          </div>
+          <span class="pill" id="mapStatusPill">尚未連線</span>
+        </div>
+        <div class="map-control-grid">
+          <label class="field-stack">
+            <span class="field-label">Google Maps API Key</span>
+            <input id="googleMapsApiKey" type="password" placeholder="貼上你的 Google Maps API Key">
+          </label>
+          <label class="field-stack">
+            <span class="field-label">交通方式</span>
+            <select id="travelModeSelect">
+              <option value="DRIVING">自駕</option>
+              <option value="WALKING">步行</option>
+              <option value="TRANSIT">大眾運輸</option>
+            </select>
+          </label>
+        </div>
+        <div class="map-actions">
+          <button class="primary-button" type="button" id="connectGoogleMapsButton">連接 Google 地圖</button>
+          <button class="ghost-button" type="button" id="drawRouteButton">用目前行程畫路線</button>
+        </div>
+        <p class="map-note">
+          API Key 只會存在你的瀏覽器 localStorage。靜態網站公開部署時，請記得在 Google Cloud 對 key 加上 HTTP referrer 限制。
+        </p>
+        <div class="map-search-panel">
+          <div>
+            <p class="card-kicker">Google Places</p>
+            <h3>用 Google 地圖找景點</h3>
+          </div>
+          <div id="googlePlaceMount" class="google-place-mount">
+            <div class="empty-state">先連接 Google 地圖，之後這裡會出現 Google Places 搜尋框。</div>
+          </div>
+          <div id="googlePlaceDetails" class="google-place-details">還沒有選取 Google Places 地點。</div>
+          <button class="ghost-button" type="button" id="addGooglePlaceButton">加入選取地點到指定日期</button>
+        </div>
+        <div class="map-layout">
+          <div id="mapCanvas" class="map-canvas">
+            <div class="map-placeholder">
+              <strong>Google 地圖尚未啟用</strong>
+              <p>輸入 API Key 後，這裡會顯示真實地圖、景點標記與路線時間。</p>
+            </div>
+          </div>
+          <div class="route-sidebar">
+            <article class="route-card">
+              <p class="card-kicker">Map Status</p>
+              <p id="mapStatusText">等待連接 Google 地圖。</p>
+            </article>
+            <article class="route-card">
+              <p class="card-kicker">Route Legs</p>
+              <div id="routeLegList" class="route-leg-list">
+                <div class="empty-state">連接後會顯示每段 Google Maps 路徑時間與距離。</div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <section class="panel board-panel" id="planner-board">
         <div class="panel-header">
           <div>

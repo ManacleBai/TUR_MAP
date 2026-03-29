@@ -7,10 +7,24 @@
 - 拖拉調整每日停靠點
 - 用關鍵字查詢推薦景點或餐廳
 - 透過自然語句快速生成旅遊草案
+- 接上 Google Maps 顯示地圖、Places 搜尋與路線時間
 
 ## 本機打開
 
 直接開啟 `index.html` 即可。
+
+## 啟用 Google Maps
+
+1. 到 Google Cloud 建立專案並啟用：
+2. `Maps JavaScript API`
+3. `Places API`
+4. `Directions API (Legacy)` 或對應可用的路線服務
+5. 建立瀏覽器用 API key
+6. 如果要部署到 GitHub Pages，請對 key 加上 HTTP referrer 限制，例如：
+
+`https://manaclebai.github.io/*`
+
+之後把 key 貼進頁面中的 `Google Maps API Key` 欄位即可。
 
 ## 部署到 GitHub Pages
 

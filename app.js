@@ -10,6 +10,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80",
     duration: 90,
     driveFromPrevious: 35,
+    coordinates: { lat: 31.585349, lng: 130.657665 },
   },
   {
     id: "black-pork",
@@ -22,6 +23,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80",
     duration: 70,
     driveFromPrevious: 15,
+    coordinates: { lat: 31.592395, lng: 130.558031 },
   },
   {
     id: "sunamushi",
@@ -34,6 +36,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=900&q=80",
     duration: 120,
     driveFromPrevious: 70,
+    coordinates: { lat: 31.198282, lng: 130.610123 },
   },
   {
     id: "miyazaki-chicken",
@@ -46,6 +49,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=900&q=80",
     duration: 75,
     driveFromPrevious: 20,
+    coordinates: { lat: 31.911095, lng: 131.423855 },
   },
   {
     id: "aoshima",
@@ -58,6 +62,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80",
     duration: 110,
     driveFromPrevious: 35,
+    coordinates: { lat: 31.803565, lng: 131.471655 },
   },
   {
     id: "umagase",
@@ -70,6 +75,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=80",
     duration: 150,
     driveFromPrevious: 80,
+    coordinates: { lat: 31.371152, lng: 131.343085 },
   },
   {
     id: "canoe",
@@ -82,6 +88,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80",
     duration: 130,
     driveFromPrevious: 25,
+    coordinates: { lat: 32.214585, lng: 130.753791 },
   },
   {
     id: "aquarium",
@@ -94,6 +101,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1520637836862-4d197d17c55a?auto=format&fit=crop&w=900&q=80",
     duration: 100,
     driveFromPrevious: 18,
+    coordinates: { lat: 31.598408, lng: 130.561758 },
   },
   {
     id: "airport",
@@ -106,6 +114,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80",
     duration: 60,
     driveFromPrevious: 0,
+    coordinates: { lat: 31.803114, lng: 130.719105 },
   },
   {
     id: "hitoyoshi-stay",
@@ -118,6 +127,7 @@ const destinationCatalog = [
       "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80",
     duration: 720,
     driveFromPrevious: 95,
+    coordinates: { lat: 32.210448, lng: 130.762299 },
   },
 ];
 
@@ -151,12 +161,35 @@ const dom = {
   resetPlanButton: document.querySelector("#resetPlanButton"),
   searchSuggestionsButton: document.querySelector("#searchSuggestionsButton"),
   loadSampleTrip: document.querySelector("#loadSampleTrip"),
+  googleMapsApiKey: document.querySelector("#googleMapsApiKey"),
+  connectGoogleMapsButton: document.querySelector("#connectGoogleMapsButton"),
+  drawRouteButton: document.querySelector("#drawRouteButton"),
+  mapStatusPill: document.querySelector("#mapStatusPill"),
+  mapStatusText: document.querySelector("#mapStatusText"),
+  mapCanvas: document.querySelector("#mapCanvas"),
+  routeLegList: document.querySelector("#routeLegList"),
+  travelModeSelect: document.querySelector("#travelModeSelect"),
+  googlePlaceMount: document.querySelector("#googlePlaceMount"),
+  googlePlaceDetails: document.querySelector("#googlePlaceDetails"),
+  addGooglePlaceButton: document.querySelector("#addGooglePlaceButton"),
 };
 
 let dragState = null;
+let googleMapsLoaderPromise = null;
 
 const state = {
   trip: buildTripFromPrompt(defaultPrompt),
+};
+
+const mapState = {
+  isReady: false,
+  apiKey: "",
+  map: null,
+  geocoder: null,
+  directionsService: null,
+  directionsRenderer: null,
+  markers: [],
+  selectedPlace: null,
 };
 
 function buildTripFromPrompt(promptText) {
@@ -308,6 +341,7 @@ function customStop(name, type, time, duration, driveFromPrevious, note) {
     duration,
     driveFromPrevious,
     time,
+    coordinates: null,
   };
 }
 
@@ -339,11 +373,355 @@ function formatMinutes(minutes) {
   return `${hours} 小時 ${remain} 分`;
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function loadStoredGoogleMapsKey() {
+  const storedKey = window.localStorage.getItem("travelPlannerGoogleMapsApiKey") || "";
+  dom.googleMapsApiKey.value = storedKey;
+  mapState.apiKey = storedKey;
+}
+
+function setMapStatus(message, tone = "idle") {
+  const toneLabels = {
+    idle: "尚未連線",
+    loading: "載入中",
+    ready: "已連線",
+    error: "連線失敗",
+  };
+
+  dom.mapStatusText.textContent = message;
+  dom.mapStatusPill.textContent = toneLabels[tone] || toneLabels.idle;
+}
+
+async function ensureGoogleMapsLoaded(apiKey) {
+  if (window.google?.maps?.importLibrary) {
+    return window.google.maps;
+  }
+
+  if (!googleMapsLoaderPromise) {
+    googleMapsLoaderPromise = new Promise((resolve, reject) => {
+      const callbackName = "__travelPlannerGoogleMapsReady";
+      const script = document.createElement("script");
+      const params = new URLSearchParams({
+        key: apiKey,
+        v: "weekly",
+        loading: "async",
+        callback: callbackName,
+        language: "zh-TW",
+        region: "JP",
+      });
+
+      window[callbackName] = () => {
+        delete window[callbackName];
+        resolve(window.google.maps);
+      };
+
+      script.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
+      script.async = true;
+      script.onerror = () => {
+        delete window[callbackName];
+        googleMapsLoaderPromise = null;
+        reject(new Error("Google Maps JavaScript API 載入失敗。"));
+      };
+
+      document.head.appendChild(script);
+    });
+  }
+
+  return googleMapsLoaderPromise;
+}
+
+async function connectGoogleMaps() {
+  const apiKey = dom.googleMapsApiKey.value.trim();
+
+  if (!apiKey) {
+    setMapStatus("請先輸入 Google Maps API Key。", "error");
+    return;
+  }
+
+  setMapStatus("正在載入 Google Maps 與 Places...", "loading");
+
+  try {
+    await ensureGoogleMapsLoaded(apiKey);
+    await google.maps.importLibrary("maps");
+    await google.maps.importLibrary("routes");
+    await google.maps.importLibrary("places");
+
+    mapState.apiKey = apiKey;
+    window.localStorage.setItem("travelPlannerGoogleMapsApiKey", apiKey);
+    initializeGoogleMap();
+    await refreshMapRoute();
+    setMapStatus("Google 地圖已連線，可以搜尋地點並畫出行程路線。", "ready");
+  } catch (error) {
+    console.error(error);
+    setMapStatus("Google 地圖初始化失敗，請確認 API Key、計費和啟用的 API。", "error");
+  }
+}
+
+function initializeGoogleMap() {
+  if (!mapState.map) {
+    dom.mapCanvas.innerHTML = "";
+    mapState.map = new google.maps.Map(dom.mapCanvas, {
+      center: { lat: 31.8, lng: 130.75 },
+      zoom: 8,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: true,
+    });
+    mapState.geocoder = new google.maps.Geocoder();
+    mapState.directionsService = new google.maps.DirectionsService();
+    mapState.directionsRenderer = new google.maps.DirectionsRenderer({
+      map: mapState.map,
+      suppressMarkers: true,
+      preserveViewport: false,
+      polylineOptions: {
+        strokeColor: "#bf5b2b",
+        strokeOpacity: 0.9,
+        strokeWeight: 5,
+      },
+    });
+  }
+
+  mapState.isReady = true;
+  mountGooglePlaceAutocomplete();
+}
+
+function mountGooglePlaceAutocomplete() {
+  if (!window.google?.maps?.places?.PlaceAutocompleteElement) {
+    return;
+  }
+
+  if (dom.googlePlaceMount.dataset.ready === "true") {
+    return;
+  }
+
+  dom.googlePlaceMount.innerHTML = "";
+  const autocompleteElement = new google.maps.places.PlaceAutocompleteElement({});
+  autocompleteElement.id = "googlePlaceAutocomplete";
+
+  autocompleteElement.addEventListener("gmp-select", async ({ placePrediction }) => {
+    const place = placePrediction.toPlace();
+    await place.fetchFields({
+      fields: ["displayName", "formattedAddress", "location"],
+    });
+
+    mapState.selectedPlace = {
+      name: place.displayName,
+      address: place.formattedAddress,
+      coordinates: place.location
+        ? { lat: place.location.lat(), lng: place.location.lng() }
+        : null,
+    };
+
+    dom.googlePlaceDetails.innerHTML = `
+      <strong>${escapeHtml(place.displayName || "未命名地點")}</strong><br>
+      <span>${escapeHtml(place.formattedAddress || "沒有地址資料")}</span>
+    `;
+
+    previewSelectedPlaceOnMap();
+  });
+
+  dom.googlePlaceMount.appendChild(autocompleteElement);
+  dom.googlePlaceMount.dataset.ready = "true";
+}
+
+function previewSelectedPlaceOnMap() {
+  if (!mapState.isReady || !mapState.selectedPlace?.coordinates) {
+    return;
+  }
+
+  mapState.map.panTo(mapState.selectedPlace.coordinates);
+  mapState.map.setZoom(12);
+}
+
+function clearMapMarkers() {
+  mapState.markers.forEach((marker) => marker.setMap(null));
+  mapState.markers = [];
+}
+
+function addMapMarker(position, title, label) {
+  const marker = new google.maps.Marker({
+    map: mapState.map,
+    position,
+    title,
+    label,
+  });
+
+  mapState.markers.push(marker);
+}
+
+async function resolveStopCoordinates(stop) {
+  if (stop.coordinates) {
+    return stop.coordinates;
+  }
+
+  if (!mapState.geocoder) {
+    return null;
+  }
+
+  const query = [stop.name, stop.region !== "自訂" ? stop.region : "", "日本"]
+    .filter(Boolean)
+    .join(" ");
+
+  try {
+    const result = await mapState.geocoder.geocode({
+      address: query,
+      region: "JP",
+    });
+    const match = result.results?.[0];
+
+    if (!match?.geometry?.location) {
+      return null;
+    }
+
+    stop.coordinates = {
+      lat: match.geometry.location.lat(),
+      lng: match.geometry.location.lng(),
+    };
+    stop.note = stop.note || match.formatted_address;
+    return stop.coordinates;
+  } catch (error) {
+    console.warn("Failed to geocode stop", stop.name, error);
+    return null;
+  }
+}
+
+async function getLocatedStops() {
+  const flattenedStops = state.trip.days.flatMap((day) =>
+    day.stops.map((stop) => ({
+      stop,
+      dayId: day.id,
+      dayLabel: `${day.title} ${day.dateLabel}`,
+    }))
+  );
+
+  const locatedStops = [];
+
+  for (const entry of flattenedStops) {
+    const coordinates = await resolveStopCoordinates(entry.stop);
+    if (coordinates) {
+      locatedStops.push({
+        ...entry.stop,
+        dayId: entry.dayId,
+        dayLabel: entry.dayLabel,
+        coordinates,
+      });
+    }
+  }
+
+  return locatedStops;
+}
+
+async function refreshMapRoute() {
+  if (!mapState.isReady) {
+    setMapStatus("先連接 Google 地圖，才能畫路線。", "idle");
+    return;
+  }
+
+  setMapStatus("正在同步 Google Maps 路線...", "loading");
+  clearMapMarkers();
+
+  const locatedStops = await getLocatedStops();
+
+  if (!locatedStops.length) {
+    mapState.directionsRenderer.set("directions", null);
+    dom.routeLegList.innerHTML = '<div class="empty-state">目前沒有可定位的停靠點。</div>';
+    setMapStatus("地圖已連線，但目前沒有可定位的行程點。", "ready");
+    return;
+  }
+
+  locatedStops.forEach((stop, index) => {
+    addMapMarker(stop.coordinates, stop.name, `${index + 1}`);
+  });
+
+  if (locatedStops.length === 1) {
+    mapState.directionsRenderer.set("directions", null);
+    mapState.map.setCenter(locatedStops[0].coordinates);
+    mapState.map.setZoom(11);
+    dom.routeLegList.innerHTML = '<div class="empty-state">至少需要兩個地點才能用 Google Maps 畫出路線。</div>';
+    setMapStatus("已顯示地圖標記，新增更多地點後就能畫完整路線。", "ready");
+    return;
+  }
+
+  const waypointStops = locatedStops.slice(1, -1).slice(0, 23);
+
+  try {
+    const response = await mapState.directionsService.route({
+      origin: locatedStops[0].coordinates,
+      destination: locatedStops[locatedStops.length - 1].coordinates,
+      waypoints: waypointStops.map((stop) => ({
+        location: stop.coordinates,
+        stopover: true,
+      })),
+      travelMode: google.maps.TravelMode[dom.travelModeSelect.value] || google.maps.TravelMode.DRIVING,
+    });
+
+    mapState.directionsRenderer.setDirections(response);
+    renderRouteLegs(response.routes[0]?.legs || []);
+    setMapStatus("Google Maps 路線已更新。", "ready");
+  } catch (error) {
+    console.error(error);
+    dom.routeLegList.innerHTML =
+      '<div class="empty-state">Google Maps 無法為目前停靠點畫出完整路線，請確認地點名稱或減少途經站數。</div>';
+    setMapStatus("Google Maps 路線計算失敗，請確認地點和 API 權限。", "error");
+  }
+}
+
+function renderRouteLegs(legs) {
+  if (!legs.length) {
+    dom.routeLegList.innerHTML = '<div class="empty-state">目前還沒有 Google Maps 路線資料。</div>';
+    return;
+  }
+
+  dom.routeLegList.innerHTML = legs
+    .map((leg, index) => {
+      return `
+        <article class="route-leg-item">
+          <strong>第 ${index + 1} 段</strong>
+          <span>${escapeHtml(leg.start_address)} → ${escapeHtml(leg.end_address)}</span>
+          <span>${escapeHtml(leg.distance?.text || "-")} · ${escapeHtml(leg.duration?.text || "-")}</span>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function addSelectedGooglePlaceToDay() {
+  if (!mapState.selectedPlace) {
+    setMapStatus("先從 Google Places 搜尋並選一個地點。", "error");
+    return;
+  }
+
+  const targetDayId = dom.suggestionDaySelect.value || state.trip.days[0].id;
+  addStopToDay(targetDayId, {
+    ...customStop(
+      mapState.selectedPlace.name,
+      "Google Places",
+      "13:00",
+      90,
+      20,
+      mapState.selectedPlace.address || "由 Google Places 加入"
+    ),
+    coordinates: mapState.selectedPlace.coordinates,
+    region: "Google Maps",
+  });
+}
+
 function render() {
   renderTripSummary();
   renderInsights();
   renderPreviews();
   renderDays();
+  if (mapState.isReady) {
+    refreshMapRoute();
+  }
 }
 
 function renderTripSummary() {
@@ -655,6 +1033,11 @@ function setupEvents() {
     document.querySelector("#planner-board").scrollIntoView({ behavior: "smooth" });
   });
 
+  dom.connectGoogleMapsButton.addEventListener("click", connectGoogleMaps);
+  dom.drawRouteButton.addEventListener("click", refreshMapRoute);
+  dom.travelModeSelect.addEventListener("change", refreshMapRoute);
+  dom.addGooglePlaceButton.addEventListener("click", addSelectedGooglePlaceToDay);
+
   document.querySelectorAll("[data-scroll-target]").forEach((button) => {
     button.addEventListener("click", () => {
       const target = document.getElementById(button.dataset.scrollTarget);
@@ -665,6 +1048,7 @@ function setupEvents() {
   });
 }
 
+loadStoredGoogleMapsKey();
 setupEvents();
 render();
 renderSuggestions(destinationCatalog.slice(0, 6));
