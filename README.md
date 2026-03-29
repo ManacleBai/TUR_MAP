@@ -1,13 +1,11 @@
-# 旅遊行程規劃台
+# 南九州行程規劃頁
 
-這是一個可直接部署到 GitHub Pages 的純前端旅遊行程頁，提供：
+這是一個可直接部署到 GitHub Pages 的純前端旅遊頁，現在版本改成固定行程展示，重點是：
 
-- 日期與旅程摘要
-- 每日行程卡片與圖片預覽
-- 拖拉調整每日停靠點
-- 用關鍵字查詢推薦景點或餐廳
-- 透過自然語句快速生成旅遊草案
-- 接上 Google Maps 顯示地圖、Places 搜尋與路線時間
+- 直接顯示 4/25 到 4/30 的每日安排
+- 每天的住宿、路線與通勤時間一目了然
+- 用圖片輔助景點與活動氛圍
+- 保留 Google Maps 當日路線顯示
 
 ## 本機打開
 
@@ -17,10 +15,9 @@
 
 1. 到 Google Cloud 建立專案並啟用：
 2. `Maps JavaScript API`
-3. `Places API`
-4. `Directions API (Legacy)` 或對應可用的路線服務
-5. 建立瀏覽器用 API key
-6. 如果要部署到 GitHub Pages，請對 key 加上 HTTP referrer 限制，例如：
+3. `Directions API`
+4. 建立瀏覽器用 API key
+5. 如果要部署到 GitHub Pages，請對 key 加上 HTTP referrer 限制，例如：
 
 `https://manaclebai.github.io/*`
 
@@ -31,10 +28,8 @@
 1. 建立新的 GitHub repository。
 2. 把目前資料夾內容推上去。
 3. 到 GitHub repository 的 `Settings > Pages`。
-4. `Build and deployment` 選 `Deploy from a branch`。
-5. Branch 選 `main`，Folder 選 `/ (root)`。
-6. 儲存後等待 GitHub 產生 Pages 網址。
+4. 如果目前用的是新介面，選 `Static HTML` workflow。
+5. 等 GitHub Actions 部署完成。
+6. 之後網站網址通常會是：
 
-如果 repository 名稱是 `travel-planner`，網址通常會像：
-
-`https://<你的 GitHub 帳號>.github.io/travel-planner/`
+`https://<你的 GitHub 帳號>.github.io/<repository-name>/`

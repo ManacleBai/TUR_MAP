@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>旅遊行程規劃台</title>
+  <title>南九州行程規劃</title>
   <meta
     name="description"
-    content="可拖拉調整、快速新增景點，並透過關鍵字生成旅遊規劃的互動式旅遊行程頁。"
+    content="依照住宿條件重排的南九州 4/25-4/30 自駕與城市移動行程頁，包含每日路線、車程時間與圖片預覽。"
   >
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,103 +20,67 @@
   <div class="page-shell">
     <header class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Interactive Travel Planner</p>
-        <h1>旅遊行程規劃台</h1>
+        <p class="eyebrow">South Kyushu Road Trip</p>
+        <h1>4/25 - 4/30 南九州行程規劃</h1>
         <p class="hero-text">
-          看日期、看路線、拖拉調整、即時預覽每天的節奏，也能直接丟一句需求幫你生出旅行草案。
+          依照你新的住宿條件重排成固定版行程頁，主畫面只保留每天住哪、怎麼移動、車程多久，以及該天的核心活動。
         </p>
-        <div class="hero-actions">
-          <button class="primary-button" type="button" data-scroll-target="planner-board">開始排行程</button>
-          <button class="ghost-button" type="button" id="loadSampleTrip">載入鹿兒島範例</button>
-        </div>
+        <div class="hero-tags" id="heroTags"></div>
       </div>
 
       <div class="hero-panel">
-        <div class="stat-row">
-          <article class="stat-card">
-            <span class="stat-label">旅行日期</span>
-            <strong id="tripRangeLabel">4/25 - 4/30</strong>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label">天數</span>
-            <strong id="tripDayCount">6 天</strong>
-          </article>
-          <article class="stat-card">
-            <span class="stat-label">停靠點</span>
-            <strong id="tripStopCount">0 個</strong>
-          </article>
-        </div>
+        <article class="stat-card">
+          <span class="stat-label">旅行區間</span>
+          <strong id="tripRangeLabel"></strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">住宿節點</span>
+          <strong id="staySummaryLabel"></strong>
+        </article>
         <article class="route-overview-card">
-          <div>
-            <p class="card-kicker">路徑概覽</p>
-            <h2 id="routeHeadline">鹿兒島機場 → 鹿兒島市區 → 宮崎 → 人吉</h2>
-          </div>
-          <p id="routeSubline">
-            依照當前行程即時更新總移動時間、每日主題和停靠順序。
-          </p>
+          <p class="card-kicker">重新整理後的安排邏輯</p>
+          <h2>前半自駕，4/28 晚上還車，後半改市區與大眾運輸</h2>
+          <p id="routeSummaryText"></p>
         </article>
       </div>
     </header>
 
     <main class="content-grid">
-      <section class="panel prompt-panel">
+      <section class="panel overview-panel">
         <div class="panel-header">
           <div>
-            <p class="panel-kicker">Prompt Planner</p>
-            <h2>一句話生成旅行草案</h2>
+            <p class="panel-kicker">Trip Notes</p>
+            <h2>條件整理</h2>
           </div>
-          <span class="pill">即時套用</span>
         </div>
-        <label class="field-label" for="tripPrompt">輸入需求</label>
-        <textarea id="tripPrompt" rows="6">要去日本的鹿兒島 打算自駕 幫我安排行程 想做一點類似環島的動作 鹿兒島 宮崎 等等 早上看火山 吃黑豬肉 吃宮崎雞 沙蒸 騎馬 獨木舟 神話的理公園 海洋館 4/25 中午到日本機場 4/30 中午就坐飛機回去了 可以住在人吉 我們不看阿蘇火山</textarea>
-        <div class="prompt-actions">
-          <button class="primary-button" type="button" id="generatePlanButton">生成規劃</button>
-          <button class="ghost-button" type="button" id="resetPlanButton">重設成預設</button>
-        </div>
-        <article class="prompt-note">
-          <p class="card-kicker">解析重點</p>
-          <ul id="promptInsights" class="insight-list"></ul>
-        </article>
+        <div id="constraintList" class="constraint-list"></div>
       </section>
 
-      <section class="panel suggestion-panel">
+      <section class="panel route-panel">
         <div class="panel-header">
           <div>
-            <p class="panel-kicker">Nearby Ideas</p>
-            <h2>新增景點或餐廳</h2>
-          </div>
-          <span class="pill">關鍵字推薦</span>
-        </div>
-        <div class="field-stack">
-          <label class="field-label" for="keywordInput">關鍵字</label>
-          <div class="search-row">
-            <input id="keywordInput" type="text" placeholder="例如：火山、黑豬肉、海洋館、獨木舟">
-            <button class="ghost-button" type="button" id="searchSuggestionsButton">查詢</button>
+            <p class="panel-kicker">Route Flow</p>
+            <h2>住宿與移動節奏</h2>
           </div>
         </div>
-        <div class="field-stack">
-          <label class="field-label" for="suggestionDaySelect">加入到哪一天</label>
-          <select id="suggestionDaySelect"></select>
-        </div>
-        <div id="suggestionResults" class="suggestion-list"></div>
+        <div id="routeFlow" class="route-flow"></div>
       </section>
 
-      <section class="panel summary-panel">
+      <section class="panel schedule-panel">
         <div class="panel-header">
           <div>
-            <p class="panel-kicker">Trip Preview</p>
-            <h2>每日亮點預覽</h2>
+            <p class="panel-kicker">Daily Plan</p>
+            <h2>每天做什麼</h2>
           </div>
-          <span class="pill">圖像化</span>
         </div>
-        <div id="dailyPreviewGrid" class="preview-grid"></div>
+        <div id="dayList" class="day-list"></div>
       </section>
 
       <section class="panel map-panel">
         <div class="panel-header">
           <div>
-            <p class="panel-kicker">Google Maps</p>
-            <h2>地圖與路線規劃</h2>
+            <p class="panel-kicker">Route Map</p>
+            <h2>Google 地圖路線</h2>
           </div>
           <span class="pill" id="mapStatusPill">尚未連線</span>
         </div>
@@ -126,37 +90,30 @@
             <input id="googleMapsApiKey" type="password" placeholder="貼上你的 Google Maps API Key">
           </label>
           <label class="field-stack">
+            <span class="field-label">選擇日期</span>
+            <select id="mapDaySelect"></select>
+          </label>
+          <label class="field-stack">
             <span class="field-label">交通方式</span>
             <select id="travelModeSelect">
               <option value="DRIVING">自駕</option>
-              <option value="WALKING">步行</option>
               <option value="TRANSIT">大眾運輸</option>
+              <option value="WALKING">步行</option>
             </select>
           </label>
         </div>
         <div class="map-actions">
           <button class="primary-button" type="button" id="connectGoogleMapsButton">連接 Google 地圖</button>
-          <button class="ghost-button" type="button" id="drawRouteButton">用目前行程畫路線</button>
+          <button class="ghost-button" type="button" id="drawRouteButton">重畫當日路線</button>
         </div>
         <p class="map-note">
-          API Key 只會存在你的瀏覽器 localStorage。靜態網站公開部署時，請記得在 Google Cloud 對 key 加上 HTTP referrer 限制。
+          頁面本身已經先把每天車程寫死顯示，這裡的 Google Maps 是拿來補真實地圖與當日分段路線。
         </p>
-        <div class="map-search-panel">
-          <div>
-            <p class="card-kicker">Google Places</p>
-            <h3>用 Google 地圖找景點</h3>
-          </div>
-          <div id="googlePlaceMount" class="google-place-mount">
-            <div class="empty-state">先連接 Google 地圖，之後這裡會出現 Google Places 搜尋框。</div>
-          </div>
-          <div id="googlePlaceDetails" class="google-place-details">還沒有選取 Google Places 地點。</div>
-          <button class="ghost-button" type="button" id="addGooglePlaceButton">加入選取地點到指定日期</button>
-        </div>
         <div class="map-layout">
           <div id="mapCanvas" class="map-canvas">
             <div class="map-placeholder">
               <strong>Google 地圖尚未啟用</strong>
-              <p>輸入 API Key 後，這裡會顯示真實地圖、景點標記與路線時間。</p>
+              <p>輸入 API Key 後，這裡會畫出你選擇日期的真實路線。</p>
             </div>
           </div>
           <div class="route-sidebar">
@@ -165,36 +122,17 @@
               <p id="mapStatusText">等待連接 Google 地圖。</p>
             </article>
             <article class="route-card">
-              <p class="card-kicker">Route Legs</p>
+              <p class="card-kicker">Google Legs</p>
               <div id="routeLegList" class="route-leg-list">
-                <div class="empty-state">連接後會顯示每段 Google Maps 路徑時間與距離。</div>
+                <div class="empty-state">連接後會顯示你選定那一天的每段路徑時間與距離。</div>
               </div>
             </article>
           </div>
         </div>
       </section>
-
-      <section class="panel board-panel" id="planner-board">
-        <div class="panel-header">
-          <div>
-            <p class="panel-kicker">Planner Board</p>
-            <h2>每日行程拖拉編排</h2>
-          </div>
-          <span class="pill">Drag & Drop</span>
-        </div>
-        <div id="daysBoard" class="days-board"></div>
-      </section>
     </main>
   </div>
 
-  <template id="suggestionTemplate">
-    <button class="suggestion-card" type="button">
-      <span class="suggestion-type"></span>
-      <strong class="suggestion-name"></strong>
-      <span class="suggestion-meta"></span>
-    </button>
-  </template>
-
-  <script src="./app.js"></script>
+  <script src="./app2.js"></script>
 </body>
 </html>
